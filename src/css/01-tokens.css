@@ -1,0 +1,96 @@
+/* ============================================================
+   01 · 设计令牌
+   颜色 / 圆角 / 阴影 / 字体 / 动效曲线
+   ============================================================ */
+:root{
+  /* 品牌与语义色 */
+  --brand:#4f46e5; --brand-2:#7c6cf6; --brand-ink:#3730a3;
+  --brand-soft:#eef0ff; --brand-soft-2:#e1e5ff;
+  --accent:#22d3ee; --accent-2:#f472b6;      /* 只用于渐变点缀 */
+  --hero-1:#4338ca; --hero-2:#5b52ea; --hero-3:#8b5cf6;
+  --ok:#0d9467; --ok-soft:#e6f7f0;
+  --bad:#e0483a; --bad-soft:#fdeceb;
+  --warn:#a86400; --warn-soft:#fdf2dc;
+  --gold:#c98500; --gold-soft:#fff4d1;
+
+  /* 中性色 */
+  --bg:#f5f6fb; --bg-2:#eceef6; --bg-3:#e2e5f0;
+  --card:#ffffff;
+  --fg:#0f1226; --fg-2:#4a5068; --muted:#858ba2;
+  --line:#e4e7f1; --line-2:#eef0f7;
+  --track:#e6e9f3;                 /* 进度条 / 圆环轨道等「未填充」底色 */
+
+  /* 章节色（与 bank.topics 的 k 一一对应） */
+  --tA:#4f46e5; --tB:#0891b2; --tC:#db2777; --tD:#059669; --tE:#7c3aed; --tF:#ea580c;
+
+  /* 形状 */
+  --r-xs:8px; --r-sm:12px; --r:16px; --r-lg:20px; --r-xl:28px;
+  --sh-1:0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06);
+  --sh-2:0 6px 16px -6px rgba(16,24,40,.10), 0 24px 44px -26px rgba(16,24,40,.30);
+  --sh-3:0 32px 64px -32px rgba(16,24,40,.5);
+  --sh-brand:0 10px 24px -12px var(--brand);
+  --ring:0 0 0 4px color-mix(in srgb,var(--brand) 14%,transparent);
+
+  /* 字体：大数字用 Display 字重更足，正文用 Text */
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","HarmonyOS Sans SC","MiSans",
+         "PingFang SC","Hiragino Sans GB","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  --num:"Segoe UI Variable Display","SF Pro Display","Inter",var(--font);
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
+
+  --ease:cubic-bezier(.32,.72,0,1);
+  --shell:1060px;
+  --header-h:104px;
+}
+
+/* 深色：跟随系统 */
+@media (prefers-color-scheme:dark){
+  html[data-theme="auto"]{
+    --brand:#8b93ff; --brand-2:#6f7bf0; --brand-ink:#c7ccff;
+    --brand-soft:#1e2340; --brand-soft-2:#272d52;
+    --accent:#38d9ee; --accent-2:#f58fc4;
+    --hero-1:#2e2a9e; --hero-2:#4a41d8; --hero-3:#6f55e8;
+    --ok:#3ecf9a; --ok-soft:#10301f;
+    --bad:#ff8f84; --bad-soft:#371d1b;
+    --warn:#e8bd63; --warn-soft:#322615;
+    --gold:#f0b740; --gold-soft:#33270f;
+    --bg:#0a0c13; --bg-2:#161a25; --bg-3:#1f2432;
+    --card:#12151f;
+    --fg:#e9ecf4; --fg-2:#b5bccd; --muted:#7c849a;
+    --line:#222736; --line-2:#1b2030;
+    --track:#272d3d;
+    --tA:#8b93ff; --tB:#3cc3de; --tC:#f06aa8; --tD:#3ecf9a; --tE:#a78bfa; --tF:#f7905a;
+    --sh-1:0 1px 2px rgba(0,0,0,.5);
+    --sh-2:0 6px 16px -6px rgba(0,0,0,.6), 0 24px 44px -26px rgba(0,0,0,.9);
+    --sh-3:0 32px 64px -32px rgba(0,0,0,.95);
+    --sh-brand:0 10px 24px -12px var(--brand);
+    --ring:0 0 0 4px color-mix(in srgb,var(--brand) 22%,transparent);
+  }
+}
+/* 深色：手动 */
+html[data-theme="dark"]{
+  --brand:#8b93ff; --brand-2:#6f7bf0; --brand-ink:#c7ccff;
+  --brand-soft:#1e2340; --brand-soft-2:#272d52;
+  --accent:#38d9ee; --accent-2:#f58fc4;
+  --hero-1:#2e2a9e; --hero-2:#4a41d8; --hero-3:#6f55e8;
+  --ok:#3ecf9a; --ok-soft:#10301f;
+  --bad:#ff8f84; --bad-soft:#371d1b;
+  --warn:#e8bd63; --warn-soft:#322615;
+  --gold:#f0b740; --gold-soft:#33270f;
+  --bg:#0a0c13; --bg-2:#161a25; --bg-3:#1f2432;
+  --card:#12151f;
+  --fg:#e9ecf4; --fg-2:#b5bccd; --muted:#7c849a;
+  --line:#222736; --line-2:#1b2030;
+  --track:#272d3d;
+  --tA:#8b93ff; --tB:#3cc3de; --tC:#f06aa8; --tD:#3ecf9a; --tE:#a78bfa; --tF:#f7905a;
+  --sh-1:0 1px 2px rgba(0,0,0,.5);
+  --sh-2:0 6px 16px -6px rgba(0,0,0,.6), 0 24px 44px -26px rgba(0,0,0,.9);
+  --sh-3:0 32px 64px -32px rgba(0,0,0,.95);
+  --sh-brand:0 10px 24px -12px var(--brand);
+  --ring:0 0 0 4px color-mix(in srgb,var(--brand) 22%,transparent);
+}
+
+/* 字号档位：设置里可调，正文全部用 rem */
+html[data-fs="s"]{font-size:15px}
+html[data-fs="m"]{font-size:16px}
+html[data-fs="l"]{font-size:17.5px}
+html[data-fs="xl"]{font-size:19px}
