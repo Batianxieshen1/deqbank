@@ -52,7 +52,7 @@ function route(){
   }
   updateFab(cur);
   window.scrollTo({ top: 0 });
-  document.title = '刻度 · ' + (TAB_NAME[tabCur] || '期末刷题');
+  document.title = '问律 · ' + (TAB_NAME[tabCur] || '期末刷题');
 }
 
 function renderTabs(cur){

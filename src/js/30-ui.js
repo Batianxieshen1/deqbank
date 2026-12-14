@@ -187,7 +187,9 @@ function mountQuestionBody(box, q, mode){
   /* 主观题 · 模拟考 */
   if (isExam) {
     const ta = el('textarea', 'ta');
-    ta.placeholder = '写下答题要点，分问作答更容易拿分。交卷后对照参考答案自评。';
+    ta.placeholder = q.type === 'term'
+      ? '先用一句话下定义，再补核心要素或适用边界。交卷后对照参考答案自评。'
+      : '写下答题要点，分问作答更容易拿分。交卷后对照参考答案自评。';
     ta.value = typeof cur === 'string' ? cur : '';
     ta.oninput = () => { st.ans[q.no] = ta.value; persistExam(); };
     box.appendChild(ta);

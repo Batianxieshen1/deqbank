@@ -92,7 +92,7 @@ function screenHome(root){
     </div>
 
     <footer>
-      <b>刻度</b> —— 把标准刻进每一次作答<br>
+      <b>问律</b> —— 每一问，都有规矩可循<br>
       题库来源：<b>砺儒云课堂「大数据伦理与法律期末练习汇总」</b> · ${TOTAL_Q} 题 / ${TOTAL_MARKS} 分<br>
       学习数据只存在本机浏览器，换设备请用「统计 → 导出备份」
       ${NOSTORE ? '<br><span style="color:var(--bad)">当前浏览器禁用了本地存储，成绩不会保留</span>' : ''}

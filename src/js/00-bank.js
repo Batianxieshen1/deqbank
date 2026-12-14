@@ -23,6 +23,7 @@ const TYPE = {
   single: { n: '单选', c: 'var(--brand)' },
   multi:  { n: '多选', c: 'var(--tE)' },
   tf:     { n: '判断', c: 'var(--ok)' },
+  term:   { n: '名词解释', c: 'var(--tB)' },
   short:  { n: '简答', c: 'var(--warn)' },
   case:   { n: '案例', c: 'var(--bad)' }
 };

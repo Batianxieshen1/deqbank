@@ -155,7 +155,7 @@ function renderPractice(root){
             <span class="badge" style="background:color-mix(in srgb,${TYPE[q.type].c} 14%,transparent);color:${TYPE[q.type].c}">${TYPE[q.type].n}</span>
             <span class="badge gray">${q.marks} 分</span>
             <span class="ttag" style="--c:${TOPIC_COLOR[q.topic]}">${TOPIC_NAME[q.topic]}</span>
-            <span class="tiny muted">原卷第 ${q.no} 题</span>
+            <span class="tiny muted">题库 #${q.no}</span>
           </div>
           <div class="qtools">
             <button class="iconbtn sm ${flagged ? 'on' : ''}" data-act="flag" data-no="${q.no}" title="收藏（F）" aria-label="收藏">${ico('star', 15)}</button>

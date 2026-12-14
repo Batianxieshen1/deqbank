@@ -8,6 +8,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const bank = JSON.parse(readFileSync(resolve(root, 'src/bank.json'), 'utf8'));
 
 const OBJ = ['single', 'multi', 'tf'];
+const SUBJ = ['term', 'short', 'case'];   // 名词解释 / 简答 / 案例
+const EXAM_MARKS = { single: 20, multi: 10, tf: 5, term: 9, short: 6, case: 50 };
 const errs = [];
 const warns = [];
 const seen = new Set();
@@ -20,7 +22,7 @@ const topicKeys = new Set((bank.topics || []).map(t => t.k));
   const id = `第 ${q.no} 题`;
   if (seen.has(q.no)) errs.push(`${id}：题号重复`);
   seen.add(q.no);
-  if (!OBJ.concat(['short', 'case']).includes(q.type)) errs.push(`${id}：未知题型 ${q.type}`);
+  if (!OBJ.concat(SUBJ).includes(q.type)) errs.push(`${id}：未知题型 ${q.type}`);
   if (!(q.set >= 1 && q.set <= bank.sets)) errs.push(`${id}：套号 ${q.set} 越界`);
   if (!q.text) errs.push(`${id}：缺题干`);
   if (!(q.marks > 0)) errs.push(`${id}：分值异常（${q.marks}）`);
@@ -52,6 +54,14 @@ for (let s = 1; s <= bank.sets; s++) {
   if (!qs.length) { errs.push(`第 ${s} 套没有题`); continue; }
   const sum = qs.reduce((a, q) => a + (q.marks || 0), 0);
   if (Math.abs(sum - 100) > 0.5) warns.push(`第 ${s} 套总分 ${sum.toFixed(1)}，不是 100`);
+  // 题型分值对照真实考试：单选 20 / 多选 10 / 判断 5 / 名词解释 9 / 简答 6 / 案例 50
+  const byType = {};
+  qs.forEach(q => { byType[q.type] = (byType[q.type] || 0) + q.marks; });
+  const bad = Object.keys(EXAM_MARKS).filter(k => Math.abs((byType[k] || 0) - EXAM_MARKS[k]) > 0.5);
+  if (bad.length) {
+    warns.push(`第 ${s} 套题型分值与考试不一致：` +
+      bad.map(k => `${k} ${byType[k] || 0} 分（考试 ${EXAM_MARKS[k]} 分）`).join('、'));
+  }
 }
 
 const total = bank.qs.reduce((a, q) => a + (q.marks || 0), 0);

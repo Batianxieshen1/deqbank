@@ -2,7 +2,10 @@
    51 · 模拟考
    会话 / 计时 / 答题卡 / 交卷 / 结果页
    ============================================================ */
-const examList = setNo => QS.filter(q => q.set === setNo);
+/* 试卷按真实考试的题型顺序排列：单选 → 多选 → 判断 → 名词解释 → 简答 → 案例 */
+const TYPE_ORDER = { single: 0, multi: 1, tf: 2, term: 3, short: 4, case: 5 };
+const examList = setNo => QS.filter(q => q.set === setNo)
+  .sort((a, b) => (TYPE_ORDER[a.type] - TYPE_ORDER[b.type]) || (a.no - b.no));
 const resQuestions = R => R.list.map(x => (typeof x === 'number' ? BY_NO.get(x) : x)).filter(Boolean);
 function examAnswered(){
   if (!EXAM) return 0;
@@ -46,6 +49,10 @@ function screenExam(root, arg){
 
 function screenExamPicker(root){
   const sess = DB.session;
+  const dist = TYPE_KEYS.map(k => {
+    const m = QS.filter(q => q.type === k).reduce((a, q) => a + q.marks, 0) / SET_COUNT;
+    return `${TYPE[k].n} ${Math.round(m)} 分`;
+  }).join(' · ');
   root.innerHTML = `
     <div class="sect" style="margin-top:0">
       <h2>选一套模拟卷</h2>
@@ -59,6 +66,7 @@ function screenExamPicker(root){
           : '没有未完成的作答'}</span>
         ${sess ? `<button class="btn sm" data-act="resume">${ico('play', 14)}<span>继续第 ${sess.set} 套</span></button>` : ''}
       </div>
+      <div class="tiny muted" style="margin-top:10px">卷面题型与分值（对齐真实考试）：${dist}</div>
     </div>`;
 }
 
@@ -134,7 +142,7 @@ function renderExam(root){
             <span class="badge" style="background:color-mix(in srgb,${TYPE[q.type].c} 14%,transparent);color:${TYPE[q.type].c}">${TYPE[q.type].n}</span>
             <span class="badge gray">${q.marks} 分</span>
             <span class="ttag" style="--c:${TOPIC_COLOR[q.topic]}">${TOPIC_NAME[q.topic]}</span>
-            <span class="tiny muted">原卷第 ${q.no} 题</span>
+            <span class="tiny muted">题库 #${q.no}</span>
           </div>
           <div class="qtools">
             <button class="iconbtn sm ${flagged ? 'on' : ''}" data-act="flag" data-no="${q.no}" title="收藏（F）" aria-label="收藏">${ico('star', 15)}</button>
@@ -342,7 +350,9 @@ function refreshResultNumbers(){
 
 function renderReviewList(box, tab){
   box.innerHTML = '';
-  const list = resQuestions(RES).filter(q => {
+  const all = resQuestions(RES);
+  const posOf = new Map(all.map((q, i) => [q.no, i + 1]));   // 试卷题号（按题型顺序）
+  const list = all.filter(q => {
     if (tab === 'wrong') return isObj(q) && !grade(q, RES.ans[q.no]);
     if (tab === 'subj') return !isObj(q);
     if (tab === 'mark') return !!RES.mark[q.no];
@@ -363,7 +373,7 @@ function renderReviewList(box, tab){
           <div class="row tight">
             <span class="badge ${ok ? 'ok' : 'bad'}">${ok ? '对' : '错'}</span>
             <span class="ttag" style="--c:${TOPIC_COLOR[q.topic]}">${TOPIC_NAME[q.topic]}</span>
-            <span class="tiny muted">第 ${q.no} 题 · ${TYPE[q.type].n} ${q.marks}分 · 你选 ${esc(myTxt)}</span>
+            <span class="tiny muted">第 ${posOf.get(q.no) || q.no} 题 · ${TYPE[q.type].n} ${q.marks}分 · 你选 ${esc(myTxt)}</span>
           </div>
           <div class="t">${esc(q.text)}</div>
         </div></summary>
@@ -388,7 +398,7 @@ function renderReviewList(box, tab){
           <div class="row tight">
             <span class="badge ${got > 0 ? 'ok' : 'gray'}">${got.toFixed(1)}/${q.marks}</span>
             <span class="ttag" style="--c:${TOPIC_COLOR[q.topic]}">${TOPIC_NAME[q.topic]}</span>
-            <span class="tiny muted">第 ${q.no} 题 · ${TYPE[q.type].n}</span>
+            <span class="tiny muted">第 ${posOf.get(q.no) || q.no} 题 · ${TYPE[q.type].n}</span>
           </div>
           <div class="t">${esc(q.text)}</div>
         </div></summary>
