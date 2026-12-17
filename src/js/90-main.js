@@ -56,7 +56,8 @@ const ACT = {
     }
     toast('所有题都答了', 'ok');
   },
-  submit: () => submitExam(),
+  submit: () => { closeDrawer(); submitExam(); },
+  pause: () => toggleExamPause(),
   mark: () => {
     const q = EXAM.list[EXAM.idx];
     if (EXAM.mark[q.no]) delete EXAM.mark[q.no]; else EXAM.mark[q.no] = true;
@@ -132,7 +133,7 @@ const ACT = {
       <textarea class="ta" style="min-height:92px" placeholder="写下你的理解、易错点、关联法条…">${esc(cur)}</textarea>
       <div class="row tight" style="margin-top:8px">
         <button class="btn sm primary" data-act="notesave" data-no="${no}">保存</button>
-        <button class="btn sm" data-act="notecancel">取消</button>
+        <button class="btn sm" data-act="notecancel" data-no="${no}">取消</button>
       </div></div>`;
     const ta = wrap.querySelector('textarea');
     if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
@@ -152,6 +153,14 @@ const ACT = {
     const no = +b.dataset.no;
     const cur = (DB.q[no] && DB.q[no].note) || '';
     if (wrap) wrap.innerHTML = cur.trim() ? `<div class="note-box"><div class="lbl">我的笔记</div>${esc(cur)}</div>` : '';
+  },
+  reveal: b => {
+    const body = b.closest('.body');
+    if (!body) return;
+    const veil = body.querySelector('.recall-veil');
+    const ans = body.querySelector('.recall-body');
+    if (veil) veil.hidden = true;
+    if (ans) ans.hidden = false;
   },
   print: () => {
     $$('#wlist details, .bank-list details').forEach(d => { d.open = true; });
@@ -192,6 +201,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   if (!b) return;
   e.preventDefault();
+  if (b.closest('summary')) e.stopPropagation();
   const fn = ACT[b.dataset.act];
   if (fn) {
     try { fn(b); }
@@ -223,7 +233,7 @@ function keyIdx(e){
 
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
-    if (modalOpen()) { if (modalResolve) modalResolve(false); return; }
+    if (modalOpen()) { closeModal(false); return; }
     if (drawerOpen()) { closeDrawer(); return; }
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -232,11 +242,21 @@ document.addEventListener('keydown', e => {
   if (modalOpen() || drawerOpen()) return;
 
   if (e.key === '?') { e.preventDefault(); openKeys(); return; }
+  if (e.key === '/') {
+    e.preventDefault();
+    navigate('#bank');
+    setTimeout(() => { const i = $('#bankKw'); if (i) i.focus(); }, 60);
+    return;
+  }
 
   const app = $('#app');
 
   /* 模拟考 */
   if (location.hash.startsWith('#exam') && EXAM && !EXAM.submitted) {
+    if (e.key === 'p' || e.key === 'P') {
+      if ((DB.cfg.minutes || 0) > 0) { e.preventDefault(); toggleExamPause(); return; }
+    }
+    if (EXAM.paused) return;
     const q = EXAM.list[EXAM.idx];
     if (e.key === 'ArrowRight') {
       e.preventDefault();
@@ -303,25 +323,33 @@ document.addEventListener('keydown', e => {
 
 /* ---------- 快捷键帮助 ---------- */
 function openKeys(){
+  modalPrevFocus = document.activeElement;
   const m = $('#modal');
-  m.innerHTML = `<div class="box" style="width:min(540px,100%)">
-    <h3>键盘快捷键</h3>
+  m.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="keysTitle" style="width:min(540px,100%)">
+    <h3 id="keysTitle">键盘快捷键</h3>
     <div class="keys" style="margin-top:14px">
       <div class="k"><span class="kbd">1</span>–<span class="kbd">9</span> / <span class="kbd">A</span>–<span class="kbd">H</span></div><div>选择对应选项（判断题按 1 / 2）</div>
       <div class="k"><span class="kbd">←</span><span class="kbd">→</span></div><div>上一题 / 下一题</div>
       <div class="k"><span class="kbd">Enter</span></div><div>练习：提交答案或下一题；考试：下一题</div>
       <div class="k"><span class="kbd">F</span></div><div>收藏当前题</div>
       <div class="k"><span class="kbd">M</span></div><div>考试中标记「不确定」</div>
+      <div class="k"><span class="kbd">P</span></div><div>限时模拟考暂停 / 继续计时</div>
+      <div class="k"><span class="kbd">/</span></div><div>直达题库搜索</div>
       <div class="k"><span class="kbd">Esc</span></div><div>关闭弹窗 / 抽屉</div>
       <div class="k"><span class="kbd">?</span></div><div>打开这个帮助</div>
     </div>
-    <div class="acts"><button class="btn sm primary" data-m="1">知道了</button></div>
+    <div class="acts"><button type="button" class="btn sm primary" data-m="1">知道了</button></div>
   </div>`;
+  m.removeAttribute('inert');
+  m.setAttribute('aria-hidden', 'false');
   m.classList.add('on');
-  const done = () => { m.classList.remove('on'); modalResolve = null; };
-  modalResolve = done;
-  m.querySelector('[data-m]').onclick = done;
-  m.onclick = e => { if (e.target === m) done(); };
+  modalResolve = () => {};
+  const okBtn = m.querySelector('[data-m]');
+  if (okBtn) {
+    okBtn.onclick = () => closeModal(true);
+    setTimeout(() => okBtn.focus(), 30);
+  }
+  m.onclick = e => { if (e.target === m) closeModal(false); };
 }
 
 /* ---------- 顶栏按钮 ---------- */
@@ -339,20 +367,21 @@ $('#moreBtn').onclick = () => {
   const c = DB.cfg;
   const seg = (id, key, items) => `<div class="seg" id="${id}">${items.map(([v, l]) =>
     `<button data-v="${v}" aria-pressed="${c[key] === v}">${l}</button>`).join('')}</div>`;
-  openDrawer(`<div class="dhead"><b>设置</b><button class="iconbtn sm" data-close aria-label="关闭">${ico('x', 16)}</button></div>
+  openDrawer(`<div class="dhead"><b>设置</b><button type="button" class="iconbtn sm" data-close aria-label="关闭">${ico('x', 16)}</button></div>
     <div class="stack" style="gap:16px">
-      <div class="between"><span class="small">主题</span>${seg('setTheme', 'theme', [['auto', '跟随'], ['light', '浅色'], ['dark', '深色']])}</div>
+      <div class="between"><span class="small">界面皮肤</span>${seg('setSkin', 'skin', [['codex', '法典宣纸'], ['indigo', '靛蓝极光']])}</div>
+      <div class="between"><span class="small">明暗主题</span>${seg('setTheme', 'theme', [['auto', '跟随'], ['light', '浅色'], ['dark', '深色']])}</div>
       <div class="between"><span class="small">字号</span>${seg('setFs', 'fs', [['s', '小'], ['m', '标准'], ['l', '大'], ['xl', '特大']])}</div>
       <div class="between"><span class="small">模拟考限时</span>
         <div class="row tight" style="flex-wrap:nowrap"><input id="minsD" class="input" type="number" min="0" max="180" value="${c.minutes || 0}" style="width:88px;text-align:center"><span class="small muted nowrap">分钟</span></div></div>
       <div class="between"><span class="small">每日目标</span>
         <div class="row tight" style="flex-wrap:nowrap"><input id="goalD" class="input" type="number" min="5" max="200" step="5" value="${c.goal || 30}" style="width:88px;text-align:center"><span class="small muted nowrap">题</span></div></div>
-      <div class="tiny muted">限时填 0 为不限时，修改后新开的套卷生效。字号立即生效。</div>
+      <div class="tiny muted">皮肤与字号立即生效；限时填 0 为不限时，修改后新开套卷生效。</div>
       <div class="divider" style="margin:0"></div>
       <div class="row tight">
-        <button class="btn sm" data-act="export">${ico('download', 15)}<span>导出备份</span></button>
-        <button class="btn sm" data-act="import">${ico('upload', 15)}<span>导入备份</span></button>
-        <button class="btn sm" data-act="keys">${ico('keyboard', 15)}<span>快捷键</span></button>
+        <button type="button" class="btn sm" data-act="export">${ico('download', 15)}<span>导出备份</span></button>
+        <button type="button" class="btn sm" data-act="import">${ico('upload', 15)}<span>导入备份</span></button>
+        <button type="button" class="btn sm" data-act="keys">${ico('keyboard', 15)}<span>快捷键</span></button>
       </div>
       <div class="tiny muted">题库：砺儒云「大数据伦理与法律期末练习汇总」${TOTAL_Q} 题 / ${TOTAL_MARKS} 分 / ${SET_COUNT} 套。学习数据仅存本机浏览器。</div>
     </div>`, d => {
@@ -363,10 +392,11 @@ $('#moreBtn').onclick = () => {
           DB.cfg[key] = b.dataset.v;
           save();
           d.querySelectorAll(`#${id} button`).forEach(x => x.setAttribute('aria-pressed', x === b));
-          if (after) after();
+          if (after) after(b.dataset.v);
         };
       });
     };
+    bind('setSkin', 'skin', v => { applyTheme(); toast(v === 'codex' ? '已切换：法典宣纸' : '已切换：靛蓝极光'); });
     bind('setTheme', 'theme', applyTheme);
     bind('setFs', 'fs', applyTheme);
     const mins = d.querySelector('#minsD'), goal = d.querySelector('#goalD');
@@ -375,8 +405,9 @@ $('#moreBtn').onclick = () => {
   });
 };
 $('#sheetFab').onclick = () => {
-  openDrawer(`<div class="dhead"><b>答题卡</b><button class="iconbtn sm" data-close aria-label="关闭">${ico('x', 16)}</button></div>
-    <div class="sheetbox" style="border:0;box-shadow:none;padding:0"><div class="js-sheet"></div></div>`, d => {
+  const ansd = examAnswered(), total = EXAM ? EXAM.list.length : 0;
+  openDrawer(`<div class="dhead"><b>答题卡 <span class="mono tiny muted" style="font-weight:600;margin-left:6px">${ansd}/${total}</span></b><button type="button" class="iconbtn sm" data-close aria-label="关闭">${ico('x', 16)}</button></div>
+    <div class="sheetbox js-sheetbox" data-no-head="1" style="border:0;box-shadow:none;padding:0"></div>`, d => {
     d.querySelector('[data-close]').onclick = closeDrawer;
     paintSheets(d);
   });

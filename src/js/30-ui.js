@@ -29,36 +29,71 @@ function toast(msg, kind){
 }
 
 /* ---------- 抽屉 ---------- */
+let drawerPrevFocus = null;
 function openDrawer(html, onMount){
+  drawerPrevFocus = document.activeElement;
   const d = $('#drawer'), s = $('#scrim');
   d.innerHTML = `<div class="grab"></div>` + html;
+  d.removeAttribute('inert');
+  d.setAttribute('aria-hidden', 'false');
   d.classList.add('on'); s.classList.add('on');
   s.onclick = closeDrawer;
   if (onMount) onMount(d);
 }
 function closeDrawer(){
-  $('#drawer').classList.remove('on');
+  const d = $('#drawer');
+  if (d) {
+    d.classList.remove('on');
+    d.setAttribute('aria-hidden', 'true');
+    d.setAttribute('inert', '');
+  }
   $('#scrim').classList.remove('on');
+  const prev = drawerPrevFocus;
+  drawerPrevFocus = null;
+  if (prev && typeof prev.focus === 'function' && document.contains(prev)) {
+    try { prev.focus(); } catch (e) {}
+  }
 }
 const drawerOpen = () => $('#drawer').classList.contains('on');
 
-/* ---------- 模态确认 ---------- */
+/* ---------- 模态确认（带焦点接入与关闭还原） ---------- */
 let modalResolve = null;
+let modalPrevFocus = null;
+function closeModal(val){
+  const m = $('#modal');
+  if (m) {
+    m.classList.remove('on');
+    m.setAttribute('aria-hidden', 'true');
+    m.setAttribute('inert', '');
+  }
+  const cb = modalResolve;
+  modalResolve = null;
+  const prev = modalPrevFocus;
+  modalPrevFocus = null;
+  if (cb) cb(val);
+  if (prev && typeof prev.focus === 'function' && document.contains(prev)) {
+    try { prev.focus(); } catch (e) {}
+  }
+}
 function confirmDialog(opt){
   return new Promise(resolve => {
+    modalPrevFocus = document.activeElement;
     const m = $('#modal');
-    m.innerHTML = `<div class="box" role="dialog" aria-modal="true">
-      <h3>${esc(opt.title || '确认')}</h3>
+    m.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h3 id="modalTitle">${esc(opt.title || '确认')}</h3>
       <p>${esc(opt.text || '')}</p>
       <div class="acts">
-        ${opt.cancel === null ? '' : `<button class="btn sm" data-m="0">${esc(opt.cancel || '取消')}</button>`}
-        <button class="btn sm ${opt.danger ? 'danger' : 'primary'}" data-m="1">${esc(opt.ok || '确定')}</button>
+        ${opt.cancel === null ? '' : `<button type="button" class="btn sm" data-m="0">${esc(opt.cancel || '取消')}</button>`}
+        <button type="button" class="btn sm ${opt.danger ? 'danger' : 'primary'}" data-m="1">${esc(opt.ok || '确定')}</button>
       </div></div>`;
+    m.removeAttribute('inert');
+    m.setAttribute('aria-hidden', 'false');
     m.classList.add('on');
-    const done = v => { m.classList.remove('on'); modalResolve = null; resolve(v); };
-    modalResolve = done;
-    m.querySelectorAll('[data-m]').forEach(b => { b.onclick = () => done(b.dataset.m === '1'); });
-    m.onclick = e => { if (e.target === m) done(false); };
+    modalResolve = resolve;
+    m.querySelectorAll('[data-m]').forEach(b => { b.onclick = () => closeModal(b.dataset.m === '1'); });
+    m.onclick = e => { if (e.target === m) closeModal(false); };
+    const focusTarget = m.querySelector(opt.danger ? '[data-m="0"]' : '[data-m="1"]') || m.querySelector('[data-m]');
+    if (focusTarget) setTimeout(() => focusTarget.focus(), 30);
   });
 }
 const modalOpen = () => $('#modal').classList.contains('on');

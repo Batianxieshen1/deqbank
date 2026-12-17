@@ -184,6 +184,8 @@ function renderPractice(root){
         <div class="grid" id="pgrid"></div>
         <div class="legend">
           <span><i style="background:var(--brand)"></i>当前</span>
+          <span><i style="background:var(--ok-soft);border:1px solid var(--ok)"></i>答对</span>
+          <span><i style="background:var(--bad-soft);border:1px solid var(--bad)"></i>答错</span>
           <span><i style="background:var(--brand-soft);border:1px solid var(--brand)"></i>已看</span>
         </div>
       </div></aside>
@@ -192,9 +194,20 @@ function renderPractice(root){
   mountQuestionBody(root.querySelector('#qbody'), q, 'practice');
   const g = root.querySelector('#pgrid');
   if (g) {
-    g.innerHTML = PRAC.list.map((n, i) =>
-      `<button data-act="pjump" data-i="${i}" class="${i === PRAC.pos ? 'cur' : ''} ${PRAC.shown[n] ? 'done' : ''}" aria-label="第 ${i + 1} 题">${i + 1}</button>`
-    ).join('');
+    g.innerHTML = PRAC.list.map((n, i) => {
+      const qq = BY_NO.get(n);
+      let stCls = '';
+      if (PRAC.shown[n] && qq) {
+        if (isObj(qq)) {
+          stCls = grade(qq, PRAC.ans[n]) ? 'ok' : 'bad';
+        } else if (PRAC.eval && PRAC.eval[n] && PRAC.eval[n].length) {
+          stCls = (selfScore(qq, PRAC.eval[n]) / (qq.marks || 1)) >= 0.6 ? 'ok' : 'bad';
+        } else {
+          stCls = 'done';
+        }
+      }
+      return `<button type="button" data-act="pjump" data-i="${i}" class="${i === PRAC.pos ? 'cur' : ''} ${stCls}" aria-label="第 ${i + 1} 题">${i + 1}</button>`;
+    }).join('');
   }
   if (isObj(q) && shown) {
     const ok = grade(q, PRAC.ans[no]);

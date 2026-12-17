@@ -31,6 +31,10 @@ function route(){
   const known = TABS.some(t => t[0] === name);
   const cur = known ? name : (name === 'result' ? 'result' : 'home');
   const tabCur = cur === 'result' ? 'exam' : cur;
+  // 切离考场页时自动暂停计时并落盘剩余时间，避免后台倒计时误交卷
+  if (cur !== 'exam' && EXAM && !EXAM.submitted) {
+    if (typeof pauseExamTimer === 'function') pauseExamTimer(true);
+  }
   renderTabs(tabCur);
   const app = $('#app');
   app.innerHTML = '';
@@ -83,10 +87,11 @@ function updateFab(cur){
   if (on) $('#sheetFabN').textContent = examAnswered() + '/' + EXAM.list.length;
 }
 
-/* 主题 / 字号落地 */
+/* 主题 / 皮肤 / 字号落地 */
 function applyTheme(){
   const h = document.documentElement;
   h.dataset.theme = DB.cfg.theme || 'auto';
+  h.dataset.skin = DB.cfg.skin || 'codex';
   h.dataset.fs = DB.cfg.fs || 'm';
   const t = DB.cfg.theme;
   const btn = $('#themeBtn');

@@ -27,7 +27,10 @@ function setCardHTML(s){
 function screenExam(root, arg){
   if (!arg || arg === 'new') return screenExamPicker(root);
   const setNo = Number(arg) || 1;
-  if (EXAM && EXAM.set === setNo && !EXAM.submitted) return renderExam(root);
+  if (EXAM && EXAM.set === setNo && !EXAM.submitted) {
+    if (EXAM.autoPaused) resumeExamTimer();
+    return renderExam(root);
+  }
   const sess = DB.session;
   if (sess && sess.set === setNo) { restoreExam(sess); return renderExam(root); }
   if (sess && sess.set !== setNo) {
@@ -73,36 +76,78 @@ function screenExamPicker(root){
 /* ---------- 会话 ---------- */
 function clearExamTimer(){ if (EXAM && EXAM.timer) { clearInterval(EXAM.timer); EXAM.timer = null; } }
 
+function ensureExamInterval(){
+  if (!EXAM || EXAM.submitted || EXAM.paused || EXAM.autoPaused) return;
+  if ((DB.cfg.minutes || 0) <= 0 || EXAM.left <= 0) return;
+  if (!EXAM.timer) EXAM.timer = setInterval(tick, 1000);
+}
+
+function pauseExamTimer(auto){
+  if (!EXAM || EXAM.submitted) return;
+  clearExamTimer();
+  if (auto) {
+    if (!EXAM.paused) EXAM.autoPaused = true;
+  } else {
+    EXAM.paused = true;
+    EXAM.autoPaused = false;
+  }
+  persistExam();
+}
+
+function resumeExamTimer(){
+  if (!EXAM || EXAM.submitted) return;
+  EXAM.paused = false;
+  EXAM.autoPaused = false;
+  ensureExamInterval();
+}
+
+function toggleExamPause(){
+  if (!EXAM || EXAM.submitted || (DB.cfg.minutes || 0) <= 0) return;
+  if (EXAM.paused) {
+    resumeExamTimer();
+    toast('已继续计时');
+  } else {
+    pauseExamTimer(false);
+    toast('考试已暂停');
+  }
+  renderExam($('#app'));
+}
+
 function startExam(setNo){
   clearExamTimer();
   EXAM = {
     set: setNo, idx: 0, ans: {}, mark: {}, t0: Date.now(),
     left: (DB.cfg.minutes || 0) * 60, submitted: false,
+    paused: false, autoPaused: false, ticks: 0,
     selfEval: {}, selfRec: {}, list: examList(setNo), timer: null, dur: 0
   };
   persistExam();
-  if ((DB.cfg.minutes || 0) > 0) EXAM.timer = setInterval(tick, 1000);
+  ensureExamInterval();
 }
 
 function restoreExam(s){
   clearExamTimer();
   EXAM = {
     set: s.set, idx: s.idx || 0, ans: s.ans || {}, mark: s.mark || {}, t0: s.t0 || Date.now(),
-    left: s.left || 0, submitted: false, selfEval: {}, selfRec: {},
+    left: s.left != null ? s.left : (DB.cfg.minutes || 0) * 60, submitted: false,
+    paused: false, autoPaused: false, ticks: 0,
+    selfEval: {}, selfRec: {},
     list: examList(s.set), timer: null, dur: 0, resumed: true
   };
-  if ((DB.cfg.minutes || 0) > 0) EXAM.timer = setInterval(tick, 1000);
+  ensureExamInterval();
 }
 
 function tick(){
-  if (!EXAM || EXAM.submitted) return;
+  if (!EXAM || EXAM.submitted || EXAM.paused || EXAM.autoPaused) return;
   EXAM.left--;
+  EXAM.ticks = (EXAM.ticks || 0) + 1;
   const c = $('#clock');
   if (c) {
     const s = c.querySelector('span');
     if (s) s.textContent = fmtClock(EXAM.left);
     c.classList.toggle('low', EXAM.left < 300);
   }
+  if (EXAM.ticks % 10 === 0) persistExam();
   if (EXAM.left <= 0) { clearExamTimer(); submitExam(true); }
 }
 
@@ -128,14 +173,23 @@ function renderExam(root){
         <span class="tiny muted" id="ansCount">已答 ${answered}/${total}</span>
       </div>
       <div class="right">
-        <span class="clock ${limited ? (EXAM.left < 300 ? 'low' : '') : 'free'}" id="clock">
+        <span class="clock ${limited ? (EXAM.paused ? 'paused' : EXAM.left < 300 ? 'low' : '') : 'free'}" id="clock">
           ${ico('clock', 15)}<span>${limited ? fmtClock(EXAM.left) : '不限时'}</span>
         </span>
+        ${limited ? `<button class="btn sm" data-act="pause" title="暂停/继续计时（P）">${ico(EXAM.paused ? 'play' : 'pause', 14)}<span>${EXAM.paused ? '继续' : '暂停'}</span></button>` : ''}
         <button class="btn sm" data-act="submit">${ico('check', 15)}<span>交卷</span></button>
       </div>
     </div>
 
-    <div class="exam">
+    ${EXAM.paused ? `<div class="card pause-card">
+      <div class="p-ic">${ico('pause', 24)}</div>
+      <h2>模拟考已暂停</h2>
+      <p>第 ${EXAM.set} 套 · 剩余 ${fmtClock(EXAM.left)} · 已答 ${answered}/${total} 题。当前题目已收起，点击下方按钮继续作答与计时。</p>
+      <div class="row" style="margin-top:8px">
+        <button class="btn primary" data-act="pause">${ico('play', 16)}<span>继续答题</span></button>
+        <button class="btn" data-act="submit">${ico('check', 15)}<span>直接交卷</span></button>
+      </div>
+    </div>` : `<div class="exam">
       <div class="card qcard ${animate ? 'slide-in' : ''}" id="qcard">
         <div class="qhead">
           <div class="qmeta">
@@ -165,37 +219,59 @@ function renderExam(root){
           <span><span class="kbd">Enter</span> 下一题</span>
           <span><span class="kbd">F</span> 收藏</span>
           <span><span class="kbd">M</span> 标记</span>
+          ${limited ? '<span><span class="kbd">P</span> 暂停</span>' : ''}
         </div>
       </div>
-      <aside class="sheet-aside"><div class="sheetbox" id="sheetAside"></div></aside>
-    </div>`;
+      <aside class="sheet-aside"><div class="sheetbox js-sheetbox" id="sheetAside"></div></aside>
+    </div>`}`;
 
-  mountQuestionBody(root.querySelector('#qbody'), q, 'exam');
-  paintSheets(root);
+  if (!EXAM.paused) {
+    mountQuestionBody(root.querySelector('#qbody'), q, 'exam');
+    paintSheets(root);
+  }
   setProgress((EXAM.idx + 1) / total);
   updateFab('exam');
 }
 
+function sheetButtonsHTML(items){
+  return items.map(({ q: qq, i }) => {
+    const a = EXAM.ans[qq.no];
+    const done = a != null && a !== '';
+    return `<button type="button" data-act="jump" data-i="${i}" class="${i === EXAM.idx ? 'cur' : ''} ${done ? 'done' : ''} ${EXAM.mark[qq.no] ? 'mark' : ''}" aria-label="第 ${i + 1} 题">${i + 1}</button>`;
+  }).join('');
+}
+
 function paintSheets(root){
+  if (!EXAM) return;
   const total = EXAM.list.length, ansd = examAnswered();
+  const objItems = [], subItems = [];
+  let objMarks = 0, subMarks = 0;
+  EXAM.list.forEach((qq, i) => {
+    if (isObj(qq)) { objItems.push({ q: qq, i }); objMarks += qq.marks || 0; }
+    else { subItems.push({ q: qq, i }); subMarks += qq.marks || 0; }
+  });
+  const objDone = objItems.filter(({ q: qq }) => { const a = EXAM.ans[qq.no]; return a != null && a !== ''; }).length;
+  const subDone = subItems.filter(({ q: qq }) => { const a = EXAM.ans[qq.no]; return a != null && a !== ''; }).length;
+
   const html = `
-    <h3><span>答题卡</span><span class="mono">${ansd}/${total}</span></h3>
-    <div class="grid js-sheet"></div>
+    ${objItems.length ? `<div class="sheet-grp">
+      <div class="sheet-grp-title"><span>客观题 · ${objMarks} 分</span><span class="mono">${objDone}/${objItems.length}</span></div>
+      <div class="grid">${sheetButtonsHTML(objItems)}</div>
+    </div>` : ''}
+    ${subItems.length ? `<div class="sheet-grp">
+      <div class="sheet-grp-title"><span>主观题 · ${subMarks} 分</span><span class="mono">${subDone}/${subItems.length}</span></div>
+      <div class="grid">${sheetButtonsHTML(subItems)}</div>
+    </div>` : ''}
     <div class="legend">
       <span><i style="background:var(--brand)"></i>当前</span>
       <span><i style="background:var(--brand-soft);border:1px solid var(--brand)"></i>已答</span>
       <span><i style="background:var(--gold)"></i>标记</span>
       <span><i style="background:var(--card);border:1px solid var(--line)"></i>未答</span>
     </div>
-    <button class="btn sm block" style="margin-top:12px" data-act="submit">交卷</button>`;
-  const aside = (root || document).querySelector('#sheetAside');
-  if (aside) aside.innerHTML = html;
-  $$('.js-sheet').forEach(g => {
-    g.innerHTML = EXAM.list.map((qq, i) => {
-      const a = EXAM.ans[qq.no];
-      const done = a != null && a !== '';
-      return `<button data-act="jump" data-i="${i}" class="${i === EXAM.idx ? 'cur' : ''} ${done ? 'done' : ''} ${EXAM.mark[qq.no] ? 'mark' : ''}" aria-label="第 ${i + 1} 题">${i + 1}</button>`;
-    }).join('');
+    <button type="button" class="btn sm block" style="margin-top:12px" data-act="submit">交卷</button>`;
+  $$('.js-sheetbox', root || document).forEach(box => {
+    const head = box.dataset.noHead === '1' ? '' : `<h3><span>答题卡</span><span class="mono">${ansd}/${total}</span></h3>`;
+    box.innerHTML = head + html;
   });
 }
 

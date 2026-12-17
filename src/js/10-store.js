@@ -6,6 +6,7 @@ const KEY = 'deqbank_v3', KEY_V2 = 'deqbank_v2', KEY_V1 = 'deqbank_v1';
 const DEFAULT_CFG = {
   minutes: 60,        // 模拟考限时（0 = 不限时）
   theme: 'auto',      // auto | light | dark
+  skin: 'codex',      // codex（法典宣纸） | indigo（靛蓝极光）
   fs: 'm',            // 字号 s | m | l | xl
   goal: 30,           // 每日目标题数
   autoNext: false,    // 练习答对后自动下一题

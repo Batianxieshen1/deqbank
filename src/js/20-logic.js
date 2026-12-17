@@ -212,11 +212,19 @@ function verdict(score){
   return '需要回到课件过一遍主线';
 }
 
-/* 关键词高亮（题库搜索用） */
+/* 关键词高亮（题库搜索用：忽略大小写、保留原文大小写且不破坏 HTML 实体） */
 function highlight(text, kw){
-  const s = esc(text);
-  if (!kw) return s;
-  const k = esc(kw);
-  if (!k) return s;
-  return s.split(k).join(`<mark class="hl">${k}</mark>`);
+  const raw = String(text == null ? '' : text);
+  const q = String(kw || '').trim();
+  if (!q) return esc(raw);
+  const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+  let out = '', last = 0, m;
+  while ((m = re.exec(raw)) !== null) {
+    if (m.index > last) out += esc(raw.slice(last, m.index));
+    out += `<mark class="hl">${esc(m[0])}</mark>`;
+    last = m.index + m[0].length;
+    if (!m[0].length) re.lastIndex++;
+  }
+  if (last < raw.length) out += esc(raw.slice(last));
+  return out;
 }

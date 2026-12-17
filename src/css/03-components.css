@@ -118,8 +118,10 @@
 .qtext .stem{display:block}
 .subqs{
   margin-top:14px;display:flex;flex-direction:column;gap:8px;padding:14px 16px;
-  background:var(--bg-2);border-radius:14px;border:1px solid var(--line-2);
+  background:var(--bg-2);border-radius:var(--r-sm);border:1px solid var(--line-2);
+  border-left:3px solid var(--brand);
 }
+:where([data-skin="indigo"]) .subqs{border-left:1px solid var(--line-2);border-radius:14px}
 .subq{font-size:.94rem;line-height:1.7;color:var(--fg-2);display:flex;gap:8px}
 .subq b{color:var(--brand);font-weight:700;flex:none}
 
@@ -221,12 +223,17 @@
 .mark-pick.err{color:var(--bad);background:var(--bad-soft)}
 .mark-pick.ok{color:var(--ok);background:var(--ok-soft)}
 
-/* ---------- 答题卡 ---------- */
+/* ---------- 题型分组答题卡 ---------- */
 .sheetbox{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--sh-1)}
 .sheetbox h3{font-size:.8rem;color:var(--fg-2);margin-bottom:11px;display:flex;justify-content:space-between;align-items:center}
+.sheet-grp + .sheet-grp{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+.sheet-grp-title{
+  font-size:.7rem;font-weight:700;color:var(--muted);letter-spacing:.04em;
+  display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;
+}
 .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .grid button{
-  aspect-ratio:1;min-height:34px;border-radius:9px;border:1px solid var(--line);background:var(--card);
+  aspect-ratio:1;min-height:34px;border-radius:var(--r-xs);border:1px solid var(--line);background:var(--card);
   font-size:.75rem;font-weight:700;color:var(--muted);transition:.12s;padding:0;
   font-variant-numeric:tabular-nums;position:relative;
 }
@@ -241,8 +248,8 @@
 }
 .grid button.ok{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 50%,transparent);color:var(--ok)}
 .grid button.bad{background:var(--bad-soft);border-color:color-mix(in srgb,var(--bad) 50%,transparent);color:var(--bad)}
-.grid button.cur.ok,.grid button.cur.bad{color:#fff;background:var(--ok)}
-.grid button.cur.bad{background:var(--bad)}
+.grid button.cur.ok{color:#fff;background:var(--ok);border-color:transparent}
+.grid button.cur.bad{color:#fff;background:var(--bad);border-color:transparent}
 .legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;font-size:.7rem;color:var(--muted)}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:middle}
 
@@ -322,6 +329,20 @@
 .toast svg{width:16px;height:16px}
 @media(max-width:760px){.toast{bottom:calc(86px + env(safe-area-inset-bottom))}}
 
+/* 主动回忆 · 答案遮罩（题库背题模式） */
+.recall-mask{
+  display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+  margin-top:10px;padding:16px 14px;border-radius:var(--r-sm);
+  border:1.5px dashed color-mix(in srgb,var(--brand) 42%,var(--line));
+  background:color-mix(in srgb,var(--brand-soft) 65%,var(--card));
+  color:var(--brand);font-size:.86rem;font-weight:600;
+  transition:border-color .15s,background .15s,transform .12s;
+}
+.recall-mask:hover{
+  border-color:var(--brand);background:var(--brand-soft);
+}
+.recall-mask:active{transform:scale(.995)}
+
 .fab{
   position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:50;
   background:linear-gradient(180deg,var(--brand-2),var(--brand));color:#fff;border-radius:99px;
@@ -329,5 +350,5 @@
   box-shadow:0 14px 30px -12px var(--brand);
 }
 .fab .mono{opacity:.85;font-weight:600}
-@media(max-width:860px){.fab{display:inline-flex}}
+@media(max-width:880px){.fab{display:inline-flex}}
 @media(max-width:760px){.fab{bottom:calc(80px + env(safe-area-inset-bottom))}}

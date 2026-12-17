@@ -1,37 +1,48 @@
 /* ============================================================
    01 · 设计令牌
-   颜色 / 圆角 / 阴影 / 字体 / 动效曲线
+   双皮肤体系：法典宣纸 (codex，默认) / 靛蓝极光 (indigo，经典原版)
+   完整支持浅色 / 深色 / 跟随系统与原生 color-scheme
    ============================================================ */
+html{
+  color-scheme:light dark;
+  accent-color:var(--brand);
+}
+html[data-theme="light"]{color-scheme:light}
+html[data-theme="dark"]{color-scheme:dark}
+
+/* ---------- 默认皮肤：法典宣纸 · 考卷阅卷风（浅色） ---------- */
 :root{
-  /* 品牌与语义色 */
-  --brand:#4f46e5; --brand-2:#7c6cf6; --brand-ink:#3730a3;
-  --brand-soft:#eef0ff; --brand-soft-2:#e1e5ff;
-  --accent:#22d3ee; --accent-2:#f472b6;      /* 只用于渐变点缀 */
-  --hero-1:#4338ca; --hero-2:#5b52ea; --hero-3:#8b5cf6;
-  --ok:#0d9467; --ok-soft:#e6f7f0;
-  --bad:#e0483a; --bad-soft:#fdeceb;
-  --warn:#a86400; --warn-soft:#fdf2dc;
-  --gold:#c98500; --gold-soft:#fff4d1;
+  /* 品牌与语义色：深青黛主墨 + 朱砂印红 + 松烟墨绿 */
+  --brand:#1e3a5f; --brand-2:#2c5282; --brand-ink:#162b47;
+  --brand-soft:#e9eff5; --brand-soft-2:#d9e4ef;
+  --seal:#b83b2c; --seal-2:#962a1d;
+  --accent:#2d6a75; --accent-2:#b83b2c;
+  --hero-1:#162b46; --hero-2:#1f3d62; --hero-3:#2a4f78;
+  --ok:#236b52; --ok-soft:#e7f3ee;
+  --bad:#b83b2c; --bad-soft:#fbece9;
+  --warn:#9a6408; --warn-soft:#fbf3de;
+  --gold:#a67412; --gold-soft:#fbf1d4;
 
-  /* 中性色 */
-  --bg:#f5f6fb; --bg-2:#eceef6; --bg-3:#e2e5f0;
-  --card:#ffffff;
-  --fg:#0f1226; --fg-2:#4a5068; --muted:#858ba2;
-  --line:#e4e7f1; --line-2:#eef0f7;
-  --track:#e6e9f3;                 /* 进度条 / 圆环轨道等「未填充」底色 */
+  /* 宣纸中性色（WCAG AA/AAA 对比度校核） */
+  --bg:#f7f4ec; --bg-2:#efeae0; --bg-3:#e4ddd0;
+  --card:#fffdf8;
+  --fg:#1c1a17; --fg-2:#4c463e; --muted:#787065;
+  --line:#dfd8ca; --line-2:#ece6d9;
+  --track:#e6dfd2;
 
-  /* 章节色（与 bank.topics 的 k 一一对应） */
-  --tA:#4f46e5; --tB:#0891b2; --tC:#db2777; --tD:#059669; --tE:#7c3aed; --tF:#ea580c;
+  /* 章节矿物色（与 bank.topics 的 k 一一对应） */
+  --tA:#1e3a5f; --tB:#1d6b75; --tC:#9d3b4d; --tD:#236b52; --tE:#6b4c8a; --tF:#b45a1e;
 
-  /* 形状 */
-  --r-xs:8px; --r-sm:12px; --r:16px; --r-lg:20px; --r-xl:28px;
-  --sh-1:0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06);
-  --sh-2:0 6px 16px -6px rgba(16,24,40,.10), 0 24px 44px -26px rgba(16,24,40,.30);
-  --sh-3:0 32px 64px -32px rgba(16,24,40,.5);
-  --sh-brand:0 10px 24px -12px var(--brand);
-  --ring:0 0 0 4px color-mix(in srgb,var(--brand) 14%,transparent);
+  /* 精装典籍圆角与纸面阴影 */
+  --r-xs:6px; --r-sm:10px; --r:12px; --r-lg:16px; --r-xl:22px;
+  --sh-1:0 1px 2px rgba(28,26,23,.04), 0 1px 3px rgba(28,26,23,.05);
+  --sh-2:0 6px 18px -8px rgba(28,26,23,.10), 0 20px 38px -24px rgba(28,26,23,.22);
+  --sh-3:0 28px 56px -28px rgba(28,26,23,.45);
+  --sh-brand:0 10px 22px -12px var(--brand);
+  --ring:0 0 0 3px color-mix(in srgb,var(--brand) 16%,transparent);
 
-  /* 字体：大数字用 Display 字重更足，正文用 Text */
+  /* 字体：标题与分数用衬线典籍体，正文保持清晰无衬线体 */
+  --serif:Georgia,"Songti SC","Source Han Serif SC","Noto Serif SC","STSong",serif;
   --font:-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","HarmonyOS Sans SC","MiSans",
          "PingFang SC","Hiragino Sans GB","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
   --num:"Segoe UI Variable Display","SF Pro Display","Inter",var(--font);
@@ -39,14 +50,90 @@
 
   --ease:cubic-bezier(.32,.72,0,1);
   --shell:1060px;
+  --header-h:106px;
+}
+
+/* ---------- 法典宣纸 · 深色「砚台夜读」（跟随系统） ---------- */
+@media (prefers-color-scheme:dark){
+  html[data-theme="auto"]:not([data-skin="indigo"]){
+    --brand:#7fa8d8; --brand-2:#6793c7; --brand-ink:#bdd6f2;
+    --brand-soft:#1a2736; --brand-soft-2:#223447;
+    --seal:#d86254; --seal-2:#b64538;
+    --accent:#5eb5c2; --accent-2:#d86254;
+    --hero-1:#142235; --hero-2:#1c304a; --hero-3:#243e5e;
+    --ok:#4cc296; --ok-soft:#142c24;
+    --bad:#eb7d71; --bad-soft:#351d1b;
+    --warn:#e0b35a; --warn-soft:#312714;
+    --gold:#e6bd64; --gold-soft:#332913;
+    --bg:#121417; --bg-2:#1b1e23; --bg-3:#252930;
+    --card:#181b20;
+    --fg:#ebe6dc; --fg-2:#bab3a6; --muted:#8c8579;
+    --line:#2b2f37; --line-2:#22262d;
+    --track:#292e36;
+    --tA:#7fa8d8; --tB:#58b8c4; --tC:#dc7e91; --tD:#4cc296; --tE:#a992d6; --tF:#e29564;
+    --sh-1:0 1px 2px rgba(0,0,0,.45);
+    --sh-2:0 6px 16px -6px rgba(0,0,0,.55), 0 22px 40px -24px rgba(0,0,0,.85);
+    --sh-3:0 30px 60px -30px rgba(0,0,0,.92);
+    --sh-brand:0 10px 24px -12px var(--brand);
+    --ring:0 0 0 3px color-mix(in srgb,var(--brand) 22%,transparent);
+  }
+}
+
+/* ---------- 法典宣纸 · 深色「砚台夜读」（手动） ---------- */
+html[data-theme="dark"]:not([data-skin="indigo"]){
+  --brand:#7fa8d8; --brand-2:#6793c7; --brand-ink:#bdd6f2;
+  --brand-soft:#1a2736; --brand-soft-2:#223447;
+  --seal:#d86254; --seal-2:#b64538;
+  --accent:#5eb5c2; --accent-2:#d86254;
+  --hero-1:#142235; --hero-2:#1c304a; --hero-3:#243e5e;
+  --ok:#4cc296; --ok-soft:#142c24;
+  --bad:#eb7d71; --bad-soft:#351d1b;
+  --warn:#e0b35a; --warn-soft:#312714;
+  --gold:#e6bd64; --gold-soft:#332913;
+  --bg:#121417; --bg-2:#1b1e23; --bg-3:#252930;
+  --card:#181b20;
+  --fg:#ebe6dc; --fg-2:#bab3a6; --muted:#8c8579;
+  --line:#2b2f37; --line-2:#22262d;
+  --track:#292e36;
+  --tA:#7fa8d8; --tB:#58b8c4; --tC:#dc7e91; --tD:#4cc296; --tE:#a992d6; --tF:#e29564;
+  --sh-1:0 1px 2px rgba(0,0,0,.45);
+  --sh-2:0 6px 16px -6px rgba(0,0,0,.55), 0 22px 40px -24px rgba(0,0,0,.85);
+  --sh-3:0 30px 60px -30px rgba(0,0,0,.92);
+  --sh-brand:0 10px 24px -12px var(--brand);
+  --ring:0 0 0 3px color-mix(in srgb,var(--brand) 22%,transparent);
+}
+
+/* ---------- 经典皮肤：靛蓝极光风（浅色） ---------- */
+html[data-skin="indigo"]{
+  --brand:#4f46e5; --brand-2:#7c6cf6; --brand-ink:#3730a3;
+  --brand-soft:#eef0ff; --brand-soft-2:#e1e5ff;
+  --seal:#4f46e5; --seal-2:#7c6cf6;
+  --accent:#22d3ee; --accent-2:#f472b6;
+  --hero-1:#4338ca; --hero-2:#5b52ea; --hero-3:#8b5cf6;
+  --ok:#0d9467; --ok-soft:#e6f7f0;
+  --bad:#e0483a; --bad-soft:#fdeceb;
+  --warn:#a86400; --warn-soft:#fdf2dc;
+  --gold:#c98500; --gold-soft:#fff4d1;
+  --bg:#f5f6fb; --bg-2:#eceef6; --bg-3:#e2e5f0;
+  --card:#ffffff;
+  --fg:#0f1226; --fg-2:#4a5068; --muted:#858ba2;
+  --line:#e4e7f1; --line-2:#eef0f7;
+  --track:#e6e9f3;
+  --tA:#4f46e5; --tB:#0891b2; --tC:#db2777; --tD:#059669; --tE:#7c3aed; --tF:#ea580c;
+  --r-xs:8px; --r-sm:12px; --r:16px; --r-lg:20px; --r-xl:28px;
+  --sh-1:0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06);
+  --sh-2:0 6px 16px -6px rgba(16,24,40,.10), 0 24px 44px -26px rgba(16,24,40,.30);
+  --sh-3:0 32px 64px -32px rgba(16,24,40,.5);
+  --ring:0 0 0 4px color-mix(in srgb,var(--brand) 14%,transparent);
   --header-h:104px;
 }
 
-/* 深色：跟随系统 */
+/* ---------- 经典皮肤：靛蓝极光风（深色跟随系统） ---------- */
 @media (prefers-color-scheme:dark){
-  html[data-theme="auto"]{
+  html[data-skin="indigo"][data-theme="auto"]{
     --brand:#8b93ff; --brand-2:#6f7bf0; --brand-ink:#c7ccff;
     --brand-soft:#1e2340; --brand-soft-2:#272d52;
+    --seal:#8b93ff; --seal-2:#6f7bf0;
     --accent:#38d9ee; --accent-2:#f58fc4;
     --hero-1:#2e2a9e; --hero-2:#4a41d8; --hero-3:#6f55e8;
     --ok:#3ecf9a; --ok-soft:#10301f;
@@ -62,14 +149,15 @@
     --sh-1:0 1px 2px rgba(0,0,0,.5);
     --sh-2:0 6px 16px -6px rgba(0,0,0,.6), 0 24px 44px -26px rgba(0,0,0,.9);
     --sh-3:0 32px 64px -32px rgba(0,0,0,.95);
-    --sh-brand:0 10px 24px -12px var(--brand);
     --ring:0 0 0 4px color-mix(in srgb,var(--brand) 22%,transparent);
   }
 }
-/* 深色：手动 */
-html[data-theme="dark"]{
+
+/* ---------- 经典皮肤：靛蓝极光风（深色手动） ---------- */
+html[data-skin="indigo"][data-theme="dark"]{
   --brand:#8b93ff; --brand-2:#6f7bf0; --brand-ink:#c7ccff;
   --brand-soft:#1e2340; --brand-soft-2:#272d52;
+  --seal:#8b93ff; --seal-2:#6f7bf0;
   --accent:#38d9ee; --accent-2:#f58fc4;
   --hero-1:#2e2a9e; --hero-2:#4a41d8; --hero-3:#6f55e8;
   --ok:#3ecf9a; --ok-soft:#10301f;
@@ -85,7 +173,6 @@ html[data-theme="dark"]{
   --sh-1:0 1px 2px rgba(0,0,0,.5);
   --sh-2:0 6px 16px -6px rgba(0,0,0,.6), 0 24px 44px -26px rgba(0,0,0,.9);
   --sh-3:0 32px 64px -32px rgba(0,0,0,.95);
-  --sh-brand:0 10px 24px -12px var(--brand);
   --ring:0 0 0 4px color-mix(in srgb,var(--brand) 22%,transparent);
 }
 

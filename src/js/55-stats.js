@@ -56,7 +56,7 @@ function screenStats(root){
     </div>
 
     <div class="card">
-      <div class="between"><h2 style="font-size:.9rem">最近 7 天</h2><span class="tiny muted">柱高＝当天完成题数，紫色＝其中答对比例</span></div>
+      <div class="between"><h2 style="font-size:.9rem">最近 7 天</h2><span class="tiny muted">柱高＝当天完成题数，深色＝其中答对比例</span></div>
       <div class="spark">
         ${last7.map(d => {
           const h = Math.round(d.v.n / maxN * 100);

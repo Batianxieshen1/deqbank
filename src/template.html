@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="auto" data-fs="m">
+<html lang="zh-CN" data-theme="auto" data-skin="codex" data-fs="m">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,11 +7,12 @@
 <meta name="description" content="问律：大数据伦理与法律期末刷题，{{TOTAL_Q}} 题 / {{TOTAL_MARKS}} 分 / {{SET_COUNT}} 套等值卷，支持模拟考、专项刷、错题本、题库检索与学习统计。">
 <title>问律 · 大数据伦理与法律期末刷题</title>
 <script>
-/* 首屏前把主题和字号落到 <html> 上，避免刷新时闪一下默认外观 */
+/* 首屏前把主题、皮肤和字号落到 <html> 上，避免刷新时闪一下默认外观 */
 (function(){
   var h = document.documentElement, c = {};
   try { c = (JSON.parse(localStorage.getItem('deqbank_v3') || '{}').cfg) || {}; } catch (e) {}
   h.dataset.theme = c.theme || 'auto';
+  h.dataset.skin = c.skin || 'codex';
   h.dataset.fs = c.fs || 'm';
 })();
 </script>
@@ -24,19 +25,19 @@
   <div class="top-in">
     <div class="brandbar">
       <div class="brand">
-        <div class="logo">问</div>
+        <div class="logo" aria-hidden="true">问</div>
         <div class="brand-txt">
           <h1>问律</h1>
           <p>大数据伦理与法律 · 期末刷题</p>
         </div>
       </div>
       <div class="top-actions">
-        <button class="iconbtn js-search" id="searchBtn" title="搜索题库" aria-label="搜索题库"></button>
-        <button class="iconbtn js-theme" id="themeBtn" title="切换主题" aria-label="切换主题"></button>
-        <button class="iconbtn js-more" id="moreBtn" title="设置" aria-label="设置"></button>
+        <button class="iconbtn js-search" id="searchBtn" title="搜索题库（/）" aria-label="搜索题库"></button>
+        <button class="iconbtn js-theme" id="themeBtn" title="切换浅色/深色" aria-label="切换浅色或深色主题"></button>
+        <button class="iconbtn js-more" id="moreBtn" title="设置与皮肤切换" aria-label="设置与皮肤切换"></button>
       </div>
     </div>
-    <nav class="tabs js-tabs" id="tabs"></nav>
+    <nav class="tabs js-tabs" id="tabs" aria-label="主导航"></nav>
   </div>
 </header>
 
@@ -49,12 +50,12 @@
     <p class="small muted" style="margin-top:8px;line-height:1.9">解决办法：电脑上双击用 Chrome / Edge 打开；手机上先用「文件」App 打开，再选 Safari / 浏览器；或者把文件放到网上，再用微信打开链接。</p>
   </div>
 </main>
-<nav class="mnav js-mnav" id="mnav"></nav>
+<nav class="mnav js-mnav" id="mnav" aria-label="底部导航"></nav>
 <button class="fab js-fab" id="sheetFab" hidden>答题卡 <span class="mono js-fabn" id="sheetFabN"></span></button>
 
 <div class="scrim js-scrim" id="scrim"></div>
-<div class="drawer js-drawer" id="drawer"></div>
-<div class="modal js-modal" id="modal"></div>
+<div class="drawer js-drawer" id="drawer" aria-hidden="true" inert></div>
+<div class="modal js-modal" id="modal" aria-hidden="true" inert></div>
 <div class="toast js-toast" id="toast" role="status" aria-live="polite"></div>
 <input type="file" class="js-import" id="importFile" accept="application/json" hidden>
 

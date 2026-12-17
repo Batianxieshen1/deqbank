@@ -24,7 +24,7 @@ function screenHome(root){
     <div class="hero">
       <section class="card hero-main">
         <div class="eyebrow">${sess ? '未完成的模拟考' : '模拟考'}</div>
-        <h2>${sess ? `第 ${sess.set} 套 · 还剩 ${fmtClock(sess.left)}` : '开一套模拟卷'}</h2>
+        <h2>${sess ? `第 ${sess.set} 套 · ${(DB.cfg.minutes || 0) > 0 ? '还剩 ' + fmtClock(sess.left) : '不限时进行中'}` : '开一套模拟卷'}</h2>
         <div class="sub">${sess
           ? `已答 ${Object.keys(sess.ans || {}).length}/${SET_SIZE} 题，随时可以接着做。`
           : `每套 ${SET_SIZE} 题、100 分。客观题自动判分，主观题按给分点自评。`}</div>

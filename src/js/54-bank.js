@@ -19,6 +19,20 @@ function bankRow(q, f){
     : m === 1 ? '<span class="badge warn">学习中</span>'
     : '<span class="badge gray">未做</span>';
   const kw = f.kw;
+  const masked = !!(f.study && f.mask);
+  const answerBlock = `${isObj(q)
+    ? optsOf(q, false).map(o => {
+        const right = q.type === 'tf' ? q.ans === o.k : q.ans.includes(o.k);
+        return `<div class="optline ${right ? 'right' : ''}"><span class="k">${esc(o.k)}</span>
+          <span>${highlight(o.t, kw)}</span>${right ? '<span class="mark-pick ok">正确</span>' : ''}</div>`;
+      }).join('')
+    : `<div class="refbox"><div class="lbl">参考答案</div>${highlight(q.ref, kw).replace(/\n/g, '<br>')}</div>`}
+    ${q.expl ? `<div class="refbox" style="margin-top:10px"><div class="lbl">解析</div>${highlight(q.expl, kw)}</div>` : ''}`;
+
+  const veiledOpts = isObj(q)
+    ? optsOf(q, false).map(o => `<div class="optline"><span class="k">${esc(o.k)}</span><span>${highlight(o.t, kw)}</span></div>`).join('')
+    : '';
+
   return `<details class="qrow" ${f.study ? 'open' : ''}>
     <summary><span class="chev">${ico('right', 14)}</span>
       <div class="grow">
@@ -31,28 +45,23 @@ function bankRow(q, f){
         </div>
         <div class="t">${highlight(q.text, kw)}</div>
       </div>
-      <button class="iconbtn sm ${r.flag ? 'on' : ''}" data-act="flag" data-no="${q.no}" title="收藏" aria-label="收藏">${ico('star', 15)}</button>
+      <button type="button" class="iconbtn sm ${r.flag ? 'on' : ''}" data-act="flag" data-no="${q.no}" title="收藏" aria-label="收藏">${ico('star', 15)}</button>
     </summary>
     <div class="body">
-      ${isObj(q)
-        ? optsOf(q, false).map(o => {
-            const right = q.type === 'tf' ? q.ans === o.k : q.ans.includes(o.k);
-            return `<div class="optline ${right ? 'right' : ''}"><span class="k">${esc(o.k)}</span>
-              <span>${highlight(o.t, kw)}</span>${right ? '<span class="mark-pick ok">正确</span>' : ''}</div>`;
-          }).join('')
-        : `<div class="refbox"><div class="lbl">参考答案</div>${highlight(q.ref, kw).replace(/\n/g, '<br>')}</div>`}
-      ${q.expl ? `<div class="refbox" style="margin-top:10px"><div class="lbl">解析</div>${highlight(q.expl, kw)}</div>` : ''}
+      ${masked
+        ? `<div class="recall-veil">${veiledOpts}<button type="button" class="recall-mask" data-act="reveal">${ico('eye', 16)}<span>先在脑中作答，点击揭示参考答案与解析</span></button></div><div class="recall-body" hidden>${answerBlock}</div>`
+        : answerBlock}
       <div class="notewrap">${r.note ? `<div class="note-box"><div class="lbl">我的笔记</div>${esc(r.note)}</div>` : ''}</div>
       <div class="row" style="margin-top:12px">
-        <button class="btn sm" data-act="redo" data-scope="one" data-no="${q.no}">${ico('play', 14)}<span>练这题</span></button>
-        <button class="btn sm" data-act="note" data-no="${q.no}">${ico('note', 14)}<span>${r.note ? '改笔记' : '记笔记'}</span></button>
+        <button type="button" class="btn sm" data-act="redo" data-scope="one" data-no="${q.no}">${ico('play', 14)}<span>练这题</span></button>
+        <button type="button" class="btn sm" data-act="note" data-no="${q.no}">${ico('note', 14)}<span>${r.note ? '改笔记' : '记笔记'}</span></button>
       </div>
     </div>
   </details>`;
 }
 
 function screenBank(root){
-  const f = UI.bank || (UI.bank = { kw: '', topic: 'all', type: 'all', status: 'all', study: false });
+  const f = UI.bank || (UI.bank = { kw: '', topic: 'all', type: 'all', status: 'all', study: false, mask: false });
   const seg = (key, items) => items.map(([v, l]) =>
     `<button data-bf="${key}" data-v="${v}" aria-pressed="${f[key] === v}">${l}</button>`).join('');
   const statusSeg = seg('status', [['all', '全部'], ['new', '没做过'], ['done', '做过'], ['wrong', '错题'], ['flag', '收藏']]);
@@ -74,7 +83,10 @@ function screenBank(root){
     </div>
     <div class="bank-meta">
       <span id="bankCount">—</span>
-      <label class="switch study-toggle"><input type="checkbox" id="bankStudy" ${f.study ? 'checked' : ''}><span>背题模式</span></label>
+      <div class="toggles">
+        <label class="switch study-toggle" id="bankMaskWrap" ${f.study ? '' : 'hidden'}><input type="checkbox" id="bankMask" ${f.mask ? 'checked' : ''}><span>先遮答案（主动回忆）</span></label>
+        <label class="switch study-toggle"><input type="checkbox" id="bankStudy" ${f.study ? 'checked' : ''}><span>背题模式</span></label>
+      </div>
     </div>
     <div class="bank-list" id="bankList"></div>`;
 
@@ -93,7 +105,7 @@ function screenBank(root){
   const paint = () => {
     const list = filtered();
     const c = root.querySelector('#bankCount');
-    if (c) c.textContent = `共 ${list.length} 题` + (f.kw ? ` · 关键词「${f.kw}」` : '') + (f.study ? ' · 背题模式已展开答案' : '');
+    if (c) c.textContent = `共 ${list.length} 题` + (f.kw ? ` · 关键词「${f.kw}」` : '') + (f.study ? (f.mask ? ' · 主动回忆模式（点击揭示答案）' : ' · 背题模式已展开答案') : '');
     const box = root.querySelector('#bankList');
     if (!box) return;
     box.innerHTML = list.length
@@ -133,5 +145,12 @@ function screenBank(root){
     };
   });
   const study = root.querySelector('#bankStudy');
-  if (study) study.onchange = () => { f.study = study.checked; paint(); };
+  const mask = root.querySelector('#bankMask');
+  const maskWrap = root.querySelector('#bankMaskWrap');
+  if (study) study.onchange = () => {
+    f.study = study.checked;
+    if (maskWrap) maskWrap.hidden = !f.study;
+    paint();
+  };
+  if (mask) mask.onchange = () => { f.mask = mask.checked; paint(); };
 }
